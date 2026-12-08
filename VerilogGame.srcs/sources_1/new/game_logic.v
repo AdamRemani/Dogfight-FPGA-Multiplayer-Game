@@ -26,7 +26,8 @@ module game_logic(
      logic bullet_active [0:bullet_num-1];
      localparam bullet_width = 11'd57;
      localparam bullet_height = 11'd39;
-     localparam bullet_speed = 11'd10;
+     localparam bullet_speed = 11'd20;
+     logic [2:0] bullet_cooldown;
      logic fired;
 
      
@@ -114,6 +115,7 @@ endfunction
             player_x <= 11'd100;
             player_y <= 11'd100;
             player_flipped <= 1'b0;
+            bullet_cooldown <= 3'd0;
             
         for (int i = 0; i < bullet_num; i++) begin
         bullet_x[i] <= 11'd0;
@@ -126,25 +128,40 @@ endfunction
         
         temp = objects[0];
         
+        // Update cooldown every frame
+        if (bullet_cooldown > 3'd0) begin
+            bullet_cooldown <= bullet_cooldown - 3'd1;
+        end 
+        
          fired = 1'b0;
         //Bullet shooting - shoots one bullet per frame 
         if (btn[0]) begin
             for (int i = 0; i < bullet_num; i++) begin
-                if(!bullet_active[i] && !fired) begin
-                bullet_x[i] <= player_x;
-                bullet_y[i] <= player_y;
+                if(!bullet_active[i] && !fired && bullet_cooldown == 3'd0) begin
+                bullet_y[i] <= player_y + 30;
                 bullet_active[i] <= 1'b1;
                 bullet_flipped[i] <= player_flipped;
                 fired = 1'b1;
+                bullet_cooldown = 3'd5;
+                
+                if (player_flipped) begin
+                    bullet_x[i] <= player_x;
+                end
+                else begin
+                    bullet_x[i] <= player_x + 50;
+                end  
             end
          end
         end
         
         //Active bullets
         for (int i = 0; i < bullet_num; i++) begin
+                //Correct bullet overflow
                 if(bullet_active[i]) begin
-                   
-                   
+                  if (bullet_x[i] > screen_width - bullet_width) begin
+                         bullet_active[i] <= 1'b0;
+                  end
+                  
                    //Bullet moving left
                     if(bullet_flipped[i]) begin
                         if (bullet_x[i] >= bullet_speed) begin
