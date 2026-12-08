@@ -9,14 +9,15 @@ module game_logic(
     );
     
     import game_types::*;
-    
+      
     
      //Game parameters
      localparam speed = 11'd4;
      localparam screen_width = 11'd1440;
      localparam screen_height = 11'd900;
-     localparam player_height = 11'd100;
      localparam player_width = 11'd100;
+     localparam player_height = 11'd100;
+
      
      //Set up bullet parameters - Player_1
      localparam bullet_num = 10;
@@ -30,28 +31,43 @@ module game_logic(
      logic [2:0] bullet_cooldown;
      logic fired;
 
-     
-    logic player_flipped;
-    logic [10:0] player_x, player_y;
+    localparam player_num = 2;
+    
+    logic [10:0] player_x [0:player_num-1];
+    logic [10:0] player_y [0:player_num-1];
+    logic player_flipped [0:player_num-1];
+    
+    // Player 1
+    player_x[0] <= 11'd100;
+    player_y[0] <= 11'd100;
+    player_flipped[0] <= 1'b0;
+    
+    // Player 2
+    player_x[1] <= 11'd400;
+    player_y[1] <= 11'd280;
+    player_flipped[1] <= 1'b0;
+    
     
      //Game objects
      //Update objects when inputs change 
      always_comb begin
-        //Player_1
-        objects[0] = '{
-        x: player_x, 
-        y: player_y,
-        width: player_width,
-        height: player_height,
-        colour: 12'b0100_0000_0000,
-        sprite_id: 4'd1,
-        flipped: player_flipped,
-        active: 1'b1
-        };
-        
-        //Player_1 Bullets
+     
+        //Player 1 + 2
+        for (int j = 0; j<player_num; j++) begin
+            objects[j] = '{
+            x: player_x[j], 
+            y: player_y[j],
+            width: player_width,
+            height: player_height,
+            colour: 12'b0100_0000_0000,
+            sprite_id: 4'd1,
+            flipped: player_flipped[j],
+            active: 1'b1
+            };
+        end
+        //Bullets
         for (int i = 0; i<bullet_num; i++) begin
-          objects[i+1] = '{
+          objects[i+player_num] = '{
             x: bullet_x[i],
             y: bullet_y[i],
             width: bullet_width,
@@ -62,26 +78,7 @@ module game_logic(
             active: bullet_active[i]
           };    
         end        
-        
-        //Player_2 B
-        //objects[1] = '{
-        //x: 11'd400, 
-        //y: 11'd280,
-        //width: 11'd100,
-        //height: 11'd100,
-        //colour: 12'b0000_0100_0000,
-        //sprite_id: 4'd1
-        //};
-        
-        //Obstacle 2
-        //objects[2] = '{
-        //x: 11'd600, 
-        //y: 11'd700,
-       // width: 11'd40,
-        //height: 11'd40,
-        //colour: 12'b0000_0100_0000,
-        //sprite_id: 4'd0
-        //};  
+
      end
     
      //Detects collision between two objects using AABB

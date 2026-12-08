@@ -1,7 +1,7 @@
 `timescale 1ns / 1ps
 
 package game_types;
-    parameter block_num = 11;
+    parameter block_num = 12;
     
     typedef struct packed {
         logic [10:0] x;

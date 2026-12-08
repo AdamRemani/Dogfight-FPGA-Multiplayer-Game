@@ -73,7 +73,6 @@ module gametop(
         .PS2_CLK(PS2_CLK),
         .PS2_DATA(PS2_DATA),
         .keys(keys)
-    
     );
     
     
