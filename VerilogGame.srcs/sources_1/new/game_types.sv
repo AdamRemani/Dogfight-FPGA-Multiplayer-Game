@@ -1,0 +1,14 @@
+`timescale 1ns / 1ps
+
+package game_types;
+    parameter block_num = 2;
+    
+    typedef struct packed {
+        logic [10:0] x;
+        logic [10:0] y;
+        logic [10:0] width;
+        logic [10:0] height;
+        logic [11:0] colour;
+   } game_object_t;
+   
+endpackage

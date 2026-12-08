@@ -11,23 +11,22 @@ module gametop(
     output vsync
     );
     
+    import game_types::*;
+    
+    wire game_object_t objects [0:block_num-1];
+   
     //Internal Wires
     wire pixclk;
     wire frame_tick;
-    wire [10:0] player_x, player_y;
     wire [3:0] draw_r, draw_g, draw_b;
     wire [10:0] curr_x, curr_y;
-    wire [10:0] player_width, player_height;
 
     game_logic game_logic_inst(
         .clk(pixclk),
         .rst(rst),
         .frame_tick(frame_tick),
-        .player_x(player_x),
-        .player_y(player_y),
         .btn(btn),
-        .player_width(player_width),
-        .player_height(player_height)
+        .objects(objects)
     );
 
 
@@ -62,10 +61,7 @@ module gametop(
         .draw_r(draw_r),
         .draw_g(draw_g),
         .draw_b(draw_b),
-        .player_x(player_x),
-        .player_y(player_y),
-        .player_width(player_width),
-        .player_height(player_height)
+        .objects(objects)
     );
     
 endmodule

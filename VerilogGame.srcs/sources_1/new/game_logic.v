@@ -5,18 +5,43 @@ module game_logic(
      input rst, 
      input frame_tick,
      input [4:0] btn,
-     output reg [10:0] player_x, player_y, //Create x and y coords of a block
-     output [10:0] player_width, player_height
+     output game_types::game_object_t objects [0:game_types::block_num-1]
     );
+    
+    import game_types::*;
+    
+    logic [10:0] player_x, player_y;
+    
+     //Game objects
+     //Update objects when inputs change 
+     always_comb begin
+        //Player
+        objects[0] = '{
+        x: player_x, 
+        y: player_y,
+        width: player_width,
+        height: player_height,
+        colour: 12'b0100_0000_0000
+        };
+        
+        //Obstacle 
+        objects[1] = '{
+        x: 11'd400, 
+        y: 11'd280,
+        width: 11'd40,
+        height: 11'd40,
+        colour: 12'b0000_0100_0000
+        };
+     end
         
      //Game parameters
      localparam speed = 11'd4;
      localparam screen_width = 11'd1440;
      localparam screen_height = 11'd900;
+     localparam player_height = 11'd50;
+     localparam player_width = 11'd50;
+
      
-     assign player_width = 11'd50;
-     assign player_height = 11'd50;
-        
         
     //whilst frame_tick (60Hz) update location and that passes into drawcon
     always@(posedge clk) begin
@@ -25,7 +50,6 @@ module game_logic(
             player_y <= 11'd100;
         end
         else if (frame_tick) begin
-        
         
         // Vertical movement
         if (btn[1] && player_y >= speed) begin
