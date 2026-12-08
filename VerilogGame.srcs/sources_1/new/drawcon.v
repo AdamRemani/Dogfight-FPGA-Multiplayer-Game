@@ -5,13 +5,17 @@ module drawcon(
     output [3:0] draw_r, draw_g, draw_b
     );
     
-    
-    //For now lets make an object
-    wire [10:0] blk1_x, blk1_y, blk1_width, blk1_height;
-    wire [10:0] blk2_x, blk2_y, blk2_width, blk2_height;
-    wire blk1_region, blk2_region;
-    wire [11:0] blk1_colour, blk2_colour;
-    
+    //Size of objects
+    localparam num_block = 2;
+        
+    //Array of objects
+    wire [10:0] blk_x [0:num_block-1];
+    wire [10:0] blk_y [0:num_block-1];
+    wire [10:0] blk_width [0:num_block-1];
+    wire [10:0] blk_height [0:num_block-1];
+    wire [11:0] blk_colour [0:num_block-1];
+    wire blk_region [0:num_block-1];
+
     //Function Block
     function block;
         input [10:0] x, y, blk_x, blk_y, blk_width, blk_height;
@@ -24,27 +28,35 @@ module drawcon(
         endfunction
     
     //block 1
-    assign blk1_x = 11'd100;
-    assign blk1_y = 11'd100;
-    assign blk1_width = 11'd50;
-    assign blk1_height = 11'd50;
-    assign blk1_colour = 12'd0100_0000_0000;
+    assign blk_x[0] = 11'd100;
+    assign blk_y[0] = 11'd100;
+    assign blk_width[0] = 11'd50;
+    assign blk_height[0] = 11'd50;
+    assign blk_colour[0] = 12'b0100_0000_0000;
     
     
     //block 2
-    assign blk2_x = 11'd400;
-    assign blk2_y = 11'd280;
-    assign blk2_width = 11'd40;
-    assign blk2_height = 11'd56;
-    assign blk2_colour = 12'd0000_0100_0000;
+    assign blk_x[1] = 11'd400;
+    assign blk_y[1] = 11'd280;
+    assign blk_width[1] = 11'd40;
+    assign blk_height[1] = 11'd56;
+    assign blk_colour[1] = 12'b0000_0100_0000;
 
+      
+    integer i;
+    reg[11:0] colour; 
     
-    assign blk1_region = block(curr_x, curr_y, blk1_x, blk1_y, blk1_width, blk1_height);
-    assign blk2_region = block(curr_x, curr_y, blk2_x, blk2_y, blk2_width, blk2_height);
+    //Iterate through array, and if block region is true, dispaly its colour
+    always @* begin
+    colour = 12'b0000_0000_0000;
+    for (i = 0; i < num_block; i = i+1) begin
+            if (block(curr_x, curr_y, blk_x[i], blk_y[i], blk_width[i], blk_height[i])) begin   
+            colour = blk_colour[i];
+        end
+    end  
+   end
     
-    assign {draw_r, draw_g, draw_b} = 
-        blk1_region ? blk1_colour :
-        blk2_region ? blk2_colour :
-        12'd0000_0000_0000; 
+    //pass colour to VGA
+    assign {draw_r, draw_g, draw_b} = colour;
     
 endmodule
