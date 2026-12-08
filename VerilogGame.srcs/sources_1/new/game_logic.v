@@ -15,8 +15,8 @@ module game_logic(
      localparam speed = 11'd4;
      localparam screen_width = 11'd1440;
      localparam screen_height = 11'd900;
-     localparam player_height = 11'd50;
-     localparam player_width = 11'd50;
+     localparam player_height = 11'd100;
+     localparam player_width = 11'd100;
    
     logic [10:0] player_x, player_y;
     
@@ -29,7 +29,8 @@ module game_logic(
         y: player_y,
         width: player_width,
         height: player_height,
-        colour: 12'b0100_0000_0000
+        colour: 12'b0100_0000_0000,
+        sprite: 1'b1
         };
         
         //Obstacle 1
@@ -38,7 +39,8 @@ module game_logic(
         y: 11'd280,
         width: 11'd40,
         height: 11'd40,
-        colour: 12'b0000_0100_0000
+        colour: 12'b0000_0100_0000,
+        sprite: 1'b0
         };
         
         //Obstacle 2
@@ -47,7 +49,8 @@ module game_logic(
         y: 11'd700,
         width: 11'd40,
         height: 11'd40,
-        colour: 12'b0000_0100_0000
+        colour: 12'b0000_0100_0000,
+        sprite: 1'b0
         };  
      end
     

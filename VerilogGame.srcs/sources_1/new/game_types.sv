@@ -9,6 +9,7 @@ package game_types;
         logic [10:0] width;
         logic [10:0] height;
         logic [11:0] colour;
+        logic sprite;
    } game_object_t;
    
 endpackage

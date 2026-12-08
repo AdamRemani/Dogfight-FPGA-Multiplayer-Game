@@ -56,6 +56,7 @@ module gametop(
     );
     
     drawcon drawcon_inst(
+        .clk(pixclk),
         .curr_x(curr_x),
         .curr_y(curr_y),
         .draw_r(draw_r),
