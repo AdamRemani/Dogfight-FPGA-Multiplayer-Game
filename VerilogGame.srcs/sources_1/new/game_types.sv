@@ -10,6 +10,7 @@ package game_types;
         logic [10:0] height;
         logic [11:0] colour;
         logic [3:0] sprite_id;
+        logic flipped;
    } game_object_t;
    
 endpackage

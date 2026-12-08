@@ -18,6 +18,7 @@ module game_logic(
      localparam player_height = 11'd100;
      localparam player_width = 11'd100;
    
+    logic player_flipped;
     logic [10:0] player_x, player_y;
     
      //Game objects
@@ -30,7 +31,8 @@ module game_logic(
         width: player_width,
         height: player_height,
         colour: 12'b0100_0000_0000,
-        sprite_id: 4'd1
+        sprite_id: 4'd1,
+        flipped: player_flipped
         };
         
         //Obstacle 1
@@ -84,6 +86,7 @@ endfunction
         if(!rst) begin
             player_x <= 11'd100;
             player_y <= 11'd100;
+            player_flipped <= 1'b0;
         end
         else if (frame_tick) begin
         
@@ -110,6 +113,7 @@ endfunction
         
         // Horizontal movement
         if (btn[2] && player_x >= speed) begin
+            player_flipped <= 1'b1;
             temp.x = player_x - speed;
             
             if (!check_collision(temp)) begin
@@ -119,6 +123,7 @@ endfunction
         
         else if (btn[3] && player_x <= (screen_width - player_width - speed)) begin
             temp.x = player_x + speed;
+            player_flipped <= 1'b0;
             
             if (!check_collision(temp)) begin
                 player_x <= player_x + speed;

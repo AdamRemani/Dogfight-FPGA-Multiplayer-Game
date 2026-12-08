@@ -78,8 +78,13 @@ module drawcon(
                 
                 //Plane
                 4'd1: begin
-                    plane_address = (curr_y - objects[i].y) * 100 + (curr_x - objects[i].x);
-                    if (plane_colour != 12'h000) begin
+                    if (objects[i].flipped) begin
+                        plane_address = (99 - (curr_y - objects[i].y)) * 100 + (99 - (curr_x - objects[i].x));
+                    end
+                    else begin                  
+                        plane_address = (curr_y - objects[i].y) * 100 + (curr_x - objects[i].x);
+                    end
+                     if (plane_colour != 12'h000) begin
                         colour = plane_colour;
                     end
                 end    
