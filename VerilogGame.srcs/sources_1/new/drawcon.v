@@ -3,10 +3,11 @@
 module drawcon(
     input [10:0] curr_x, curr_y,
     input [10:0] player_x, player_y,
+    input [10:0] player_width, player_height,
     output [3:0] draw_r, draw_g, draw_b
     );
     
-    //Size of objects
+    //Amount of game objects
     localparam num_block = 2;
         
     //Array of objects
@@ -30,8 +31,8 @@ module drawcon(
     //block 1
     assign blk_x[0] = player_x;
     assign blk_y[0] = player_y;
-    assign blk_width[0] = 11'd50;
-    assign blk_height[0] = 11'd50;
+    assign blk_width[0] = player_width;
+    assign blk_height[0] = player_height;
     assign blk_colour[0] = 12'b0100_0000_0000;
     
     

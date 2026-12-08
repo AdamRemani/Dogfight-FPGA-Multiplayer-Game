@@ -17,7 +17,7 @@ module gametop(
     wire [10:0] player_x, player_y;
     wire [3:0] draw_r, draw_g, draw_b;
     wire [10:0] curr_x, curr_y;
-
+    wire [10:0] player_width, player_height;
 
     game_logic game_logic_inst(
         .clk(pixclk),
@@ -25,7 +25,9 @@ module gametop(
         .frame_tick(frame_tick),
         .player_x(player_x),
         .player_y(player_y),
-        .btn(btn)
+        .btn(btn),
+        .player_width(player_width),
+        .player_height(player_height)
     );
 
 
@@ -61,7 +63,9 @@ module gametop(
         .draw_g(draw_g),
         .draw_b(draw_b),
         .player_x(player_x),
-        .player_y(player_y)
+        .player_y(player_y),
+        .player_width(player_width),
+        .player_height(player_height)
     );
     
 endmodule
