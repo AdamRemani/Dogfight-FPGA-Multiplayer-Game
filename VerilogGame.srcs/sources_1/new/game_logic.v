@@ -32,7 +32,7 @@ module game_logic(
         colour: 12'b0100_0000_0000
         };
         
-        //Obstacle 
+        //Obstacle 1
         objects[1] = '{
         x: 11'd400, 
         y: 11'd280,
@@ -40,6 +40,15 @@ module game_logic(
         height: 11'd40,
         colour: 12'b0000_0100_0000
         };
+        
+        //Obstacle 2
+        objects[2] = '{
+        x: 11'd600, 
+        y: 11'd700,
+        width: 11'd40,
+        height: 11'd40,
+        colour: 12'b0000_0100_0000
+        };  
      end
     
      //Detects collision between two objects using AABB
@@ -53,19 +62,18 @@ module game_logic(
                     (a.y + a.height > b.y) &&
                     (a.y < b.y + b.height));
      endfunction
-        
+     
+     //Iterates through all objects and determines if corresponding objects collide
      function check_collision(
         input game_object_t temp
      );   
-     
+     check_collision = 0;
      for (int i = 1; i < block_num; i++) begin
-        if (collision(temp,objects[i]
-     
-     
-     endfunction
-        
-        
-        
+            if (collision(temp,objects[i])) begin
+                check_collision = 1;
+        end
+     end     
+endfunction
         
     //whilst frame_tick (60Hz) update location and that passes into drawcon
     game_object_t temp; // temp variable for collisions
@@ -84,7 +92,7 @@ module game_logic(
         if (btn[1] && player_y >= speed) begin
             temp.y = player_y - speed;
         
-            if (!collision(temp, objects[1])) begin
+            if (!check_collision(temp)) begin
                 player_y <= player_y - speed;
             end
         end
@@ -92,7 +100,7 @@ module game_logic(
          else if (btn[4] && player_y <= (screen_height - player_height - speed)) begin
             temp.y = player_y + speed;
             
-           if (!collision(temp, objects[1])) begin
+           if (!check_collision(temp)) begin
                 player_y <= player_y + speed;
             end
         end
@@ -101,7 +109,7 @@ module game_logic(
         if (btn[2] && player_x >= speed) begin
             temp.x = player_x - speed;
             
-            if (!collision(temp, objects[1])) begin
+            if (!check_collision(temp)) begin
                 player_x <= player_x - speed;
             end
         end 
@@ -109,7 +117,7 @@ module game_logic(
         else if (btn[3] && player_x <= (screen_width - player_width - speed)) begin
             temp.x = player_x + speed;
             
-            if (!collision(temp, objects[1])) begin
+            if (!check_collision(temp)) begin
                 player_x <= player_x + speed;
             end            
         end
