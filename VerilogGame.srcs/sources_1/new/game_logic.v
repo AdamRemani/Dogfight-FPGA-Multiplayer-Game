@@ -17,14 +17,26 @@ module game_logic(
      localparam screen_height = 11'd900;
      localparam player_height = 11'd100;
      localparam player_width = 11'd100;
-   
+     
+     //Set up bullet parameters - Player_1
+     localparam bullet_num = 10;
+     logic [10:0] bullet_x [0:bullet_num-1];
+     logic [10:0] bullet_y [0:bullet_num-1];
+     logic bullet_flipped [0:bullet_num-1];
+     logic bullet_active [0:bullet_num-1];
+     localparam bullet_width = 11'd57;
+     localparam bullet_height = 11'd39;
+     localparam bullet_speed = 11'd10;
+     logic fired;
+
+     
     logic player_flipped;
     logic [10:0] player_x, player_y;
     
      //Game objects
      //Update objects when inputs change 
      always_comb begin
-        //Player
+        //Player_1
         objects[0] = '{
         x: player_x, 
         y: player_y,
@@ -32,10 +44,25 @@ module game_logic(
         height: player_height,
         colour: 12'b0100_0000_0000,
         sprite_id: 4'd1,
-        flipped: player_flipped
+        flipped: player_flipped,
+        active: 1'b1
         };
         
-        //Obstacle 1
+        //Player_1 Bullets
+        for (int i = 0; i<bullet_num; i++) begin
+          objects[i+1] = '{
+            x: bullet_x[i],
+            y: bullet_y[i],
+            width: bullet_width,
+            height: bullet_height,
+            colour: 12'b0100_0000_0000,
+            sprite_id: 4'd2,
+            flipped: bullet_flipped[i],
+            active: bullet_active[i]
+          };    
+        end        
+        
+        //Player_2 B
         //objects[1] = '{
         //x: 11'd400, 
         //y: 11'd280,
@@ -74,7 +101,7 @@ module game_logic(
      );   
      check_collision = 0;
      for (int i = 1; i < block_num; i++) begin
-            if (collision(temp,objects[i])) begin
+            if (objects[i].active && collision(temp,objects[i])) begin
                 check_collision = 1;
         end
      end     
@@ -87,11 +114,58 @@ endfunction
             player_x <= 11'd100;
             player_y <= 11'd100;
             player_flipped <= 1'b0;
-        end
+            
+        for (int i = 0; i < bullet_num; i++) begin
+        bullet_x[i] <= 11'd0;
+        bullet_y[i] <= 11'd0;
+        bullet_flipped[i] <= 1'b0;
+        bullet_active[i] <= 1'b0;
+    end       
+      end
         else if (frame_tick) begin
         
         temp = objects[0];
         
+         fired = 1'b0;
+        //Bullet shooting - shoots one bullet per frame 
+        if (btn[0]) begin
+            for (int i = 0; i < bullet_num; i++) begin
+                if(!bullet_active[i] && !fired) begin
+                bullet_x[i] <= player_x;
+                bullet_y[i] <= player_y;
+                bullet_active[i] <= 1'b1;
+                bullet_flipped[i] <= player_flipped;
+                fired = 1'b1;
+            end
+         end
+        end
+        
+        //Active bullets
+        for (int i = 0; i < bullet_num; i++) begin
+                if(bullet_active[i]) begin
+                   
+                   
+                   //Bullet moving left
+                    if(bullet_flipped[i]) begin
+                        if (bullet_x[i] >= bullet_speed) begin
+                             bullet_x[i] <= bullet_x[i] - bullet_speed;
+                        end
+                        else begin
+                        bullet_active[i] <= 1'b0;
+                        end
+                end
+                
+                    //Bullet moving right
+                    else begin
+                    if (bullet_x[i] <= screen_width - bullet_width - bullet_speed) begin
+                             bullet_x[i] <= bullet_x[i] + bullet_speed;
+                        end
+                        else begin
+                        bullet_active[i] <= 1'b0;
+                    end
+                  end
+               end
+            end
         
         // Vertical movement
         //Update temp object, if object collides, prevent move
