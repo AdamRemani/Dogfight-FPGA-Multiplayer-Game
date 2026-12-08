@@ -8,7 +8,7 @@ module drawcon(
         
     import game_types::*;    
         
-    //Function Block
+    //Function Block - returns true if curr_x and curr_y are currently inside a defined block
     function block;
         input [10:0] x, y, blk_x, blk_y, blk_width, blk_height;
         begin 
@@ -20,7 +20,9 @@ module drawcon(
         endfunction
     
     logic [11:0] colour;
-
+    
+    //Iterates through each coordinate
+    //If block = true, pass the colour of that object to the VGA controller
     always_comb begin
         colour = 12'h000;
 

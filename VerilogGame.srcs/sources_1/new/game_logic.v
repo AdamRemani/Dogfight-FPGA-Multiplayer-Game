@@ -10,6 +10,14 @@ module game_logic(
     
     import game_types::*;
     
+    
+     //Game parameters
+     localparam speed = 11'd4;
+     localparam screen_width = 11'd1440;
+     localparam screen_height = 11'd900;
+     localparam player_height = 11'd50;
+     localparam player_width = 11'd50;
+   
     logic [10:0] player_x, player_y;
     
      //Game objects
@@ -33,17 +41,34 @@ module game_logic(
         colour: 12'b0000_0100_0000
         };
      end
+    
+     //Detects collision between two objects using AABB
+     function collision(
+        input game_object_t a,
+        input game_object_t b
+     );
+       
+       collision = ((a.x + a.width > b.x) &&
+                    (a.x < b.x + b.width) &&
+                    (a.y + a.height > b.y) &&
+                    (a.y < b.y + b.height));
+     endfunction
         
-     //Game parameters
-     localparam speed = 11'd4;
-     localparam screen_width = 11'd1440;
-     localparam screen_height = 11'd900;
-     localparam player_height = 11'd50;
-     localparam player_width = 11'd50;
-
+     function check_collision(
+        input game_object_t temp
+     );   
      
+     for (int i = 1; i < block_num; i++) begin
+        if (collision(temp,objects[i]
+     
+     
+     endfunction
+        
+        
+        
         
     //whilst frame_tick (60Hz) update location and that passes into drawcon
+    game_object_t temp; // temp variable for collisions
     always@(posedge clk) begin
         if(!rst) begin
             player_x <= 11'd100;
@@ -51,19 +76,44 @@ module game_logic(
         end
         else if (frame_tick) begin
         
+        temp = objects[0];
+        
+        
         // Vertical movement
+        //Update temp object, if object collides, prevent move
         if (btn[1] && player_y >= speed) begin
-            player_y <= player_y - speed;
-        end else if (btn[4] && player_y <= (screen_height - player_height - speed)) begin
-            player_y <= player_y + speed;
+            temp.y = player_y - speed;
+        
+            if (!collision(temp, objects[1])) begin
+                player_y <= player_y - speed;
+            end
+        end
+     
+         else if (btn[4] && player_y <= (screen_height - player_height - speed)) begin
+            temp.y = player_y + speed;
+            
+           if (!collision(temp, objects[1])) begin
+                player_y <= player_y + speed;
+            end
         end
         
         // Horizontal movement
         if (btn[2] && player_x >= speed) begin
-            player_x <= player_x - speed;
-        end else if (btn[3] && player_x <= (screen_width - player_width - speed))
-            player_x <= player_x + speed;
+            temp.x = player_x - speed;
+            
+            if (!collision(temp, objects[1])) begin
+                player_x <= player_x - speed;
             end
+        end 
         
+        else if (btn[3] && player_x <= (screen_width - player_width - speed)) begin
+            temp.x = player_x + speed;
+            
+            if (!collision(temp, objects[1])) begin
+                player_x <= player_x + speed;
+            end            
         end
+    end
+ end       
+        
 endmodule
