@@ -9,12 +9,7 @@ module drawcon(
         
     import game_types::*;    
     
-    //Sprite Address Initalisation
-    
-    //Mario - Test
-    logic [13:0] sprite_address;
-    wire [11:0] sprite_colour;
-    
+    //Sprite wires
     //Plane
     logic [13:0] plane_address;
     wire [11:0] plane_colour;
@@ -25,19 +20,15 @@ module drawcon(
     
     
     //Sprite Initalisation
-        sprite_rom sprite_rom_inst (
-        .clka(clk),
-        .addra(sprite_address),
-        .douta(sprite_colour)
-        );
         
+        //Plane
         plane_rom plane_rom_inst (
-      .clka(clk),    // input wire clka
-      .addra(plane_address),  // input wire [13 : 0] addra
-      .douta(plane_colour)  // output wire [11 : 0] douta
-    );
-    
-    
+          .clka(clk),    // input wire clka
+          .addra(plane_address),  // input wire [13 : 0] addra
+          .douta(plane_colour)  // output wire [11 : 0] douta
+        );
+
+        //Background
         background_rom background_rom_inst (
       .clka(clk),    // input wire clka
       .addra(background_address),  // input wire [16 : 0] addra
@@ -45,7 +36,6 @@ module drawcon(
     );
     
     
-         
     //Function Block - returns true if curr_x and curr_y are currently inside a defined block
     function block;
         input [10:0] x, y, blk_x, blk_y, blk_width, blk_height;
@@ -64,7 +54,6 @@ module drawcon(
     always_comb begin
         
         //Initialise background and sprite addresses
-        sprite_address = 14'd0;
         plane_address = 14'd0;
         background_address = (curr_y / 4) * 360 + (curr_x / 4); 
         
@@ -87,16 +76,8 @@ module drawcon(
                     colour = objects[i].colour;
                 end
                 
-                //Mario - test image
-                4'd1: begin
-                    sprite_address = (curr_y - objects[i].y) * 100 + (curr_x - objects[i].x);
-                    if (sprite_colour != 12'h000) begin
-                        colour = sprite_colour;
-                    end
-                end
-                
                 //Plane
-                4'd2: begin
+                4'd1: begin
                     plane_address = (curr_y - objects[i].y) * 100 + (curr_x - objects[i].x);
                     if (plane_colour != 12'h000) begin
                         colour = plane_colour;

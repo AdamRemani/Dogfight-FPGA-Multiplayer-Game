@@ -30,28 +30,28 @@ module game_logic(
         width: player_width,
         height: player_height,
         colour: 12'b0100_0000_0000,
-        sprite_id: 4'd2
-        };
-        
-        //Obstacle 1
-        objects[1] = '{
-        x: 11'd400, 
-        y: 11'd280,
-        width: 11'd100,
-        height: 11'd100,
-        colour: 12'b0000_0100_0000,
         sprite_id: 4'd1
         };
         
+        //Obstacle 1
+        //objects[1] = '{
+        //x: 11'd400, 
+        //y: 11'd280,
+        //width: 11'd100,
+        //height: 11'd100,
+        //colour: 12'b0000_0100_0000,
+        //sprite_id: 4'd1
+        //};
+        
         //Obstacle 2
-        objects[2] = '{
-        x: 11'd600, 
-        y: 11'd700,
-        width: 11'd40,
-        height: 11'd40,
-        colour: 12'b0000_0100_0000,
-        sprite_id: 4'd0
-        };  
+        //objects[2] = '{
+        //x: 11'd600, 
+        //y: 11'd700,
+       // width: 11'd40,
+        //height: 11'd40,
+        //colour: 12'b0000_0100_0000,
+        //sprite_id: 4'd0
+        //};  
      end
     
      //Detects collision between two objects using AABB
