@@ -4,7 +4,7 @@ module gametop(
     //Game top inputs are FPGA pins
     input clk,
     input rst,
-   
+    input [4:0] btn,
     //Game top outputs are sent to FPGA pins
     output[3:0] pix_r, pix_g, pix_b,
     output hsync,
@@ -24,7 +24,8 @@ module gametop(
         .rst(rst),
         .frame_tick(frame_tick),
         .player_x(player_x),
-        .player_y(player_y)
+        .player_y(player_y),
+        .btn(btn)
     );
 
 
