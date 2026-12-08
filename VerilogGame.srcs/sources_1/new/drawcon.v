@@ -2,6 +2,7 @@
 
 module drawcon(
     input [10:0] curr_x, curr_y,
+    input [10:0] player_x, player_y,
     output [3:0] draw_r, draw_g, draw_b
     );
     
@@ -14,7 +15,6 @@ module drawcon(
     wire [10:0] blk_width [0:num_block-1];
     wire [10:0] blk_height [0:num_block-1];
     wire [11:0] blk_colour [0:num_block-1];
-    wire blk_region [0:num_block-1];
 
     //Function Block
     function block;
@@ -28,8 +28,8 @@ module drawcon(
         endfunction
     
     //block 1
-    assign blk_x[0] = 11'd100;
-    assign blk_y[0] = 11'd100;
+    assign blk_x[0] = player_x;
+    assign blk_y[0] = player_y;
     assign blk_width[0] = 11'd50;
     assign blk_height[0] = 11'd50;
     assign blk_colour[0] = 12'b0100_0000_0000;

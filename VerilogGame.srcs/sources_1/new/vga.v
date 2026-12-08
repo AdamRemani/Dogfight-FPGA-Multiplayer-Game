@@ -7,7 +7,8 @@ module vga(
     output[3:0] pix_r, pix_g, pix_b,
     output hsync,
     output vsync,
-    output [10:0] curr_x, curr_y
+    output [10:0] curr_x, curr_y,
+    output frame_tick
     );
    
     //Internal Signals
@@ -55,5 +56,8 @@ module vga(
     //Making the x and y coordinates respective to the display region
     assign curr_x = display_region ? (hcount - 11'd384) : 11'd0;
     assign curr_y = display_region ? (vcount - 10'd31) : 11'd0;
+    
+    //Frame_tick - makes clock for game_logic
+    assign frame_tick = line_end && frame_end;
 
 endmodule

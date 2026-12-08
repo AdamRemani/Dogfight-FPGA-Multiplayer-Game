@@ -13,8 +13,20 @@ module gametop(
     
     //Internal Wires
     wire pixclk;
+    wire frame_tick;
+    wire [10:0] player_x, player_y;
     wire [3:0] draw_r, draw_g, draw_b;
     wire [10:0] curr_x, curr_y;
+
+
+    game_logic game_logic_inst(
+        .clk(pixclk),
+        .rst(rst),
+        .frame_tick(frame_tick),
+        .player_x(player_x),
+        .player_y(player_y)
+    );
+
 
    //106.4Mhz clock
       clk_wiz_0 inst
@@ -37,7 +49,8 @@ module gametop(
      .hsync(hsync),
      .vsync(vsync),
      .curr_x(curr_x),
-     .curr_y(curr_y)
+     .curr_y(curr_y),
+     .frame_tick(frame_tick)
     );
     
     drawcon drawcon_inst(
@@ -45,7 +58,9 @@ module gametop(
         .curr_y(curr_y),
         .draw_r(draw_r),
         .draw_g(draw_g),
-        .draw_b(draw_b)
+        .draw_b(draw_b),
+        .player_x(player_x),
+        .player_y(player_y)
     );
     
 endmodule
