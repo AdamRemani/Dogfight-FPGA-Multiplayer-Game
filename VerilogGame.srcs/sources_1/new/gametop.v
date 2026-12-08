@@ -8,13 +8,15 @@ module gametop(
     //Game top outputs are sent to FPGA pins
     output[3:0] pix_r, pix_g, pix_b,
     output hsync,
-    output vsync
+    output vsync,
+     input PS2_CLK,
+     input PS2_DATA
     );
     
     import game_types::*;
     
     wire game_object_t objects [0:block_num-1];
-   
+    wire [4:0] keys;
     //Internal Wires
     wire pixclk;
     wire frame_tick;
@@ -25,7 +27,7 @@ module gametop(
         .clk(pixclk),
         .rst(rst),
         .frame_tick(frame_tick),
-        .btn(btn),
+        .btn(keys | btn),
         .objects(objects)
     );
 
@@ -64,5 +66,16 @@ module gametop(
         .draw_b(draw_b),
         .objects(objects)
     );
+    
+    keyboard keyboard_inst(
+        .clk(pixclk),
+        .rst(rst),
+        .PS2_CLK(PS2_CLK),
+        .PS2_DATA(PS2_DATA),
+        .keys(keys)
+    
+    );
+    
+    
     
 endmodule
