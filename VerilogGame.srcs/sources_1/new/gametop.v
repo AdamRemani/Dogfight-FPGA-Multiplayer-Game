@@ -1,22 +1,24 @@
 `timescale 1ns / 1ps
+`include "game_types.vh"
 
 module gametop(
     //Game top inputs are FPGA pins
     input clk,
     input rst,
     input [4:0] btn,
+
     //Game top outputs are sent to FPGA pins
-    output[3:0] pix_r, pix_g, pix_b,
+    output [3:0] pix_r, pix_g, pix_b,
     output hsync,
     output vsync,
-     input PS2_CLK,
-     input PS2_DATA
+
+    input PS2_CLK,
+    input PS2_DATA
     );
-    
-    import game_types::*;
-    
-    wire game_object_t objects [0:block_num-1];
+
+    wire [`BLOCK_NUM*`OBJECT_WIDTH-1:0] objects_bus;
     wire [4:0] keys;
+
     //Internal Wires
     wire pixclk;
     wire frame_tick;
@@ -28,35 +30,31 @@ module gametop(
         .rst(rst),
         .frame_tick(frame_tick),
         .btn(keys | btn),
-        .objects(objects)
+        .objects_bus(objects_bus)
     );
 
+    //106.4MHz clock
+    clk_wiz_0 inst(
+        .clk_out1(pixclk),
+        .clk_in1(clk)
+    );
 
-   //106.4Mhz clock
-      clk_wiz_0 inst
-  (
-  // Clock out ports  
-  .clk_out1(pixclk),
- // Clock in ports
-  .clk_in1(clk)
-  );
-    
     vga vga_inst(
-     .clk(pixclk),
-     .rst(rst),
-     .draw_r(draw_r),
-     .draw_g(draw_g),
-     .draw_b(draw_b),
-     .pix_r(pix_r),
-     .pix_g(pix_g),
-     .pix_b(pix_b),
-     .hsync(hsync),
-     .vsync(vsync),
-     .curr_x(curr_x),
-     .curr_y(curr_y),
-     .frame_tick(frame_tick)
+        .clk(pixclk),
+        .rst(rst),
+        .draw_r(draw_r),
+        .draw_g(draw_g),
+        .draw_b(draw_b),
+        .pix_r(pix_r),
+        .pix_g(pix_g),
+        .pix_b(pix_b),
+        .hsync(hsync),
+        .vsync(vsync),
+        .curr_x(curr_x),
+        .curr_y(curr_y),
+        .frame_tick(frame_tick)
     );
-    
+
     drawcon drawcon_inst(
         .clk(pixclk),
         .curr_x(curr_x),
@@ -64,9 +62,9 @@ module gametop(
         .draw_r(draw_r),
         .draw_g(draw_g),
         .draw_b(draw_b),
-        .objects(objects)
+        .objects_bus(objects_bus)
     );
-    
+
     keyboard keyboard_inst(
         .clk(pixclk),
         .rst(rst),
@@ -74,7 +72,5 @@ module gametop(
         .PS2_DATA(PS2_DATA),
         .keys(keys)
     );
-    
-    
-    
+
 endmodule

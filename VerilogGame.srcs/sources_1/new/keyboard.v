@@ -5,20 +5,21 @@ module keyboard(
     input rst, 
     input PS2_CLK, 
     input PS2_DATA, 
-    output logic [4:0] keys
+    output reg [4:0] keys
     );
     
     //Pix clk runs at 106.4MHz
     //PS/2 communication at 10-16.7kHz
     //Synchronisation registers
     
-    logic clk_meta, clk_sync;
-    logic data_meta, data_sync;
-    logic [7:0] scan_code;
-    logic scan_valid;
-    logic clk_prev;
-    logic [10:0] shift_reg;
-    logic [3:0] bit_count;
+    reg clk_meta, clk_sync;
+    reg data_meta, data_sync;
+    reg [7:0] scan_code;
+    reg scan_valid;
+    reg clk_prev;
+    reg [10:0] shift_reg;
+    reg [3:0] bit_count;
+    reg released;
     wire falling_edge;
     
     always @(posedge clk) begin
@@ -80,9 +81,7 @@ module keyboard(
       end
       end
    end   
-
-    logic released;
-    
+       
     always @(posedge clk)begin
         if(!rst) begin
             keys <= 5'b00000;

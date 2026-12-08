@@ -1,223 +1,280 @@
 `timescale 1ns / 1ps
+`include "game_types.vh"
 
 module game_logic(
-     input clk,
-     input rst, 
-     input frame_tick,
-     input [4:0] btn,
-     output game_types::game_object_t objects [0:game_types::block_num-1]
-    );
-    
-    import game_types::*;
-      
-    
-     //Game parameters
-     localparam speed = 11'd4;
-     localparam screen_width = 11'd1440;
-     localparam screen_height = 11'd900;
-     localparam player_width = 11'd100;
-     localparam player_height = 11'd100;
+    input clk,
+    input rst,
+    input frame_tick,
+    input [4:0] btn,
+    output reg [`BLOCK_NUM*`OBJECT_WIDTH-1:0] objects_bus
+);
 
-     
-     //Set up bullet parameters - Player_1
-     localparam bullet_num = 10;
-     logic [10:0] bullet_x [0:bullet_num-1];
-     logic [10:0] bullet_y [0:bullet_num-1];
-     logic bullet_flipped [0:bullet_num-1];
-     logic bullet_active [0:bullet_num-1];
-     localparam bullet_width = 11'd57;
-     localparam bullet_height = 11'd39;
-     localparam bullet_speed = 11'd20;
-     logic [2:0] bullet_cooldown;
-     logic fired;
+    reg [`OBJECT_WIDTH-1:0] objects [0:`BLOCK_NUM-1];
 
+    // Game parameters
+    localparam speed = 11'd4;
+    localparam screen_width = 11'd1440;
+    localparam screen_height = 11'd900;
+    localparam player_width = 11'd100;
+    localparam player_height = 11'd100;
+
+    // Set up bullet parameters - Player 1
+    localparam bullet_num = 10;
+    localparam bullet_width = 11'd57;
+    localparam bullet_height = 11'd39;
+    localparam bullet_speed = 11'd20;
+
+    reg [10:0] bullet_x [0:bullet_num-1];
+    reg [10:0] bullet_y [0:bullet_num-1];
+    reg bullet_flipped [0:bullet_num-1];
+    reg bullet_active [0:bullet_num-1];
+
+    reg [2:0] bullet_cooldown;
+    reg fired;
+
+    // Player parameters
     localparam player_num = 2;
-    
-    logic [10:0] player_x [0:player_num-1];
-    logic [10:0] player_y [0:player_num-1];
-    logic player_flipped [0:player_num-1];
-    
-    // Player 1
-    player_x[0] <= 11'd100;
-    player_y[0] <= 11'd100;
-    player_flipped[0] <= 1'b0;
-    
-    // Player 2
-    player_x[1] <= 11'd400;
-    player_y[1] <= 11'd280;
-    player_flipped[1] <= 1'b0;
-    
-    
-     //Game objects
-     //Update objects when inputs change 
-     always_comb begin
-     
-        //Player 1 + 2
-        for (int j = 0; j<player_num; j++) begin
-            objects[j] = '{
-            x: player_x[j], 
-            y: player_y[j],
-            width: player_width,
-            height: player_height,
-            colour: 12'b0100_0000_0000,
-            sprite_id: 4'd1,
-            flipped: player_flipped[j],
-            active: 1'b1
+
+    reg [10:0] player_x [0:player_num-1];
+    reg [10:0] player_y [0:player_num-1];
+    reg player_flipped [0:player_num-1];
+
+    // Loop variables
+    integer i, j, g, k;
+
+    // Temporary object for collisions
+    reg [`OBJECT_WIDTH-1:0] temp;
+
+
+    // Game objects
+    // Combine player and bullet attributes
+    always @* begin
+
+        // Player 1 + 2
+        for (j = 0; j < player_num; j = j+1) begin
+            objects[j] = {
+                player_x[j],
+                player_y[j],
+                player_width,
+                player_height,
+                12'b0100_0000_0000,
+                4'd1,
+                player_flipped[j],
+                1'b1
             };
         end
-        //Bullets
-        for (int i = 0; i<bullet_num; i++) begin
-          objects[i+player_num] = '{
-            x: bullet_x[i],
-            y: bullet_y[i],
-            width: bullet_width,
-            height: bullet_height,
-            colour: 12'b0100_0000_0000,
-            sprite_id: 4'd2,
-            flipped: bullet_flipped[i],
-            active: bullet_active[i]
-          };    
-        end        
 
-     end
-    
-     //Detects collision between two objects using AABB
-     function collision(
-        input game_object_t a,
-        input game_object_t b
-     );
-       
-       collision = ((a.x + a.width > b.x) &&
-                    (a.x < b.x + b.width) &&
-                    (a.y + a.height > b.y) &&
-                    (a.y < b.y + b.height));
-     endfunction
-     
-     //Iterates through all objects and determines if corresponding objects collide
-     function check_collision(
-        input game_object_t temp
-     );   
-     check_collision = 0;
-     for (int i = 1; i < block_num; i++) begin
-            if (objects[i].active && collision(temp,objects[i])) begin
-                check_collision = 1;
-        end
-     end     
-endfunction
-        
-    //whilst frame_tick (60Hz) update location and that passes into drawcon
-    game_object_t temp; // temp variable for collisions
-    always@(posedge clk) begin
-        if(!rst) begin
-            player_x <= 11'd100;
-            player_y <= 11'd100;
-            player_flipped <= 1'b0;
-            bullet_cooldown <= 3'd0;
-            
-        for (int i = 0; i < bullet_num; i++) begin
-        bullet_x[i] <= 11'd0;
-        bullet_y[i] <= 11'd0;
-        bullet_flipped[i] <= 1'b0;
-        bullet_active[i] <= 1'b0;
-    end       
-      end
-        else if (frame_tick) begin
-        
-        temp = objects[0];
-        
-        // Update cooldown every frame
-        if (bullet_cooldown > 3'd0) begin
-            bullet_cooldown <= bullet_cooldown - 3'd1;
-        end 
-        
-         fired = 1'b0;
-        //Bullet shooting - shoots one bullet per frame 
-        if (btn[0]) begin
-            for (int i = 0; i < bullet_num; i++) begin
-                if(!bullet_active[i] && !fired && bullet_cooldown == 3'd0) begin
-                bullet_y[i] <= player_y + 30;
-                bullet_active[i] <= 1'b1;
-                bullet_flipped[i] <= player_flipped;
-                fired = 1'b1;
-                bullet_cooldown = 3'd5;
-                
-                if (player_flipped) begin
-                    bullet_x[i] <= player_x;
-                end
-                else begin
-                    bullet_x[i] <= player_x + 50;
-                end  
-            end
-         end
-        end
-        
-        //Active bullets
-        for (int i = 0; i < bullet_num; i++) begin
-                //Correct bullet overflow
-                if(bullet_active[i]) begin
-                  if (bullet_x[i] > screen_width - bullet_width) begin
-                         bullet_active[i] <= 1'b0;
-                  end
-                  
-                   //Bullet moving left
-                    if(bullet_flipped[i]) begin
-                        if (bullet_x[i] >= bullet_speed) begin
-                             bullet_x[i] <= bullet_x[i] - bullet_speed;
-                        end
-                        else begin
-                        bullet_active[i] <= 1'b0;
-                        end
-                end
-                
-                    //Bullet moving right
-                    else begin
-                    if (bullet_x[i] <= screen_width - bullet_width - bullet_speed) begin
-                             bullet_x[i] <= bullet_x[i] + bullet_speed;
-                        end
-                        else begin
-                        bullet_active[i] <= 1'b0;
-                    end
-                  end
-               end
-            end
-        
-        // Vertical movement
-        //Update temp object, if object collides, prevent move
-        if (btn[1] && player_y >= speed) begin
-            temp.y = player_y - speed;
-        
-            if (!check_collision(temp)) begin
-                player_y <= player_y - speed;
-            end
-        end
-     
-         else if (btn[4] && player_y <= (screen_height - player_height - speed)) begin
-            temp.y = player_y + speed;
-            
-           if (!check_collision(temp)) begin
-                player_y <= player_y + speed;
-            end
-        end
-        
-        // Horizontal movement
-        if (btn[2] && player_x >= speed) begin
-            player_flipped <= 1'b1;
-            temp.x = player_x - speed;
-            
-            if (!check_collision(temp)) begin
-                player_x <= player_x - speed;
-            end
-        end 
-        
-        else if (btn[3] && player_x <= (screen_width - player_width - speed)) begin
-            temp.x = player_x + speed;
-            player_flipped <= 1'b0;
-            
-            if (!check_collision(temp)) begin
-                player_x <= player_x + speed;
-            end            
+        // Bullets
+        for (i = 0; i < bullet_num; i = i+1) begin
+            objects[i+player_num] = {
+                bullet_x[i],
+                bullet_y[i],
+                bullet_width,
+                bullet_height,
+                12'b0100_0000_0000,
+                4'd2,
+                bullet_flipped[i],
+                bullet_active[i]
+            };
         end
     end
- end       
-        
+
+
+    // Pack objects into output bus
+    always @* begin
+        for (g = 0; g < `BLOCK_NUM; g = g+1) begin
+            objects_bus[g*`OBJECT_WIDTH +: `OBJECT_WIDTH]
+                = objects[g];
+        end
+    end
+
+
+    // Detects collision between two objects using AABB
+    function collision;
+
+        input [`OBJECT_WIDTH-1:0] a;
+        input [`OBJECT_WIDTH-1:0] b;
+
+        begin
+            collision = (
+                (a[`OBJ_X] + a[`OBJ_WIDTH] > b[`OBJ_X]) &&
+                (a[`OBJ_X] < b[`OBJ_X] + b[`OBJ_WIDTH]) &&
+                (a[`OBJ_Y] + a[`OBJ_HEIGHT] > b[`OBJ_Y]) &&
+                (a[`OBJ_Y] < b[`OBJ_Y] + b[`OBJ_HEIGHT])
+            );
+        end
+    endfunction
+
+
+    // Iterates through all objects and checks collisions
+    function check_collision;
+
+        input [`OBJECT_WIDTH-1:0] temp;
+        integer c;
+
+        begin
+            check_collision = 1'b0;
+
+            for (c = 1; c < `BLOCK_NUM; c = c+1) begin
+                if (objects[c][`OBJ_ACTIVE] &&
+                    collision(temp, objects[c])) begin
+
+                    check_collision = 1'b1;
+                end
+            end
+        end
+    endfunction
+
+
+    // Update game state on frame_tick (60Hz)
+    always @(posedge clk) begin
+
+        if (!rst) begin
+
+            // Player 1
+            player_x[0] <= 11'd100;
+            player_y[0] <= 11'd100;
+            player_flipped[0] <= 1'b0;
+
+            // Player 2
+            player_x[1] <= 11'd400;
+            player_y[1] <= 11'd280;
+            player_flipped[1] <= 1'b0;
+
+            // Reset bullet cooldown
+            bullet_cooldown <= 3'd0;
+
+            // Reset bullets
+            for (k = 0; k < bullet_num; k = k+1) begin
+                bullet_x[k] <= 11'd0;
+                bullet_y[k] <= 11'd0;
+                bullet_flipped[k] <= 1'b0;
+                bullet_active[k] <= 1'b0;
+            end
+        end
+
+        else if (frame_tick) begin
+
+            temp = objects[0];
+
+            // Update cooldown every frame
+            if (bullet_cooldown > 3'd0) begin
+                bullet_cooldown <= bullet_cooldown - 3'd1;
+            end
+
+            fired = 1'b0;
+
+            // Bullet shooting
+            if (btn[0]) begin
+                for (k = 0; k < bullet_num; k = k+1) begin
+
+                    if (!bullet_active[k] &&
+                        !fired &&
+                        bullet_cooldown == 3'd0) begin
+
+                        bullet_y[k] <= player_y[0] + 30;
+                        bullet_active[k] <= 1'b1;
+                        bullet_flipped[k] <= player_flipped[0];
+
+                        fired = 1'b1;
+                        bullet_cooldown <= 3'd5;
+
+                        if (player_flipped[0]) begin
+                            bullet_x[k] <= player_x[0];
+                        end
+                        else begin
+                            bullet_x[k] <= player_x[0] + 50;
+                        end
+                    end
+                end
+            end
+
+
+            // Active bullets
+            for (k = 0; k < bullet_num; k = k+1) begin
+
+                if (bullet_active[k]) begin
+
+                    // Correct bullet overflow
+                    if (bullet_x[k] >
+                        screen_width - bullet_width) begin
+
+                        bullet_active[k] <= 1'b0;
+                    end
+
+                    // Bullet moving left
+                    else if (bullet_flipped[k]) begin
+
+                        if (bullet_x[k] >= bullet_speed) begin
+                            bullet_x[k] <= bullet_x[k] - bullet_speed;
+                        end
+                        else begin
+                            bullet_active[k] <= 1'b0;
+                        end
+                    end
+
+                    // Bullet moving right
+                    else begin
+
+                        if (bullet_x[k] <=
+                            screen_width - bullet_width - bullet_speed) begin
+
+                            bullet_x[k] <= bullet_x[k] + bullet_speed;
+                        end
+                        else begin
+                            bullet_active[k] <= 1'b0;
+                        end
+                    end
+                end
+            end
+
+
+            // Vertical movement
+            // Update temp object and check for collisions
+            if (btn[1] && player_y[0] >= speed) begin
+
+                temp[`OBJ_Y] = player_y[0] - speed;
+
+                if (!check_collision(temp)) begin
+                    player_y[0] <= player_y[0] - speed;
+                end
+            end
+
+            else if (btn[4] &&
+                     player_y[0] <=
+                     screen_height - player_height - speed) begin
+
+                temp[`OBJ_Y] = player_y[0] + speed;
+
+                if (!check_collision(temp)) begin
+                    player_y[0] <= player_y[0] + speed;
+                end
+            end
+
+
+            // Horizontal movement
+            if (btn[2] && player_x[0] >= speed) begin
+
+                player_flipped[0] <= 1'b1;
+                temp[`OBJ_X] = player_x[0] - speed;
+
+                if (!check_collision(temp)) begin
+                    player_x[0] <= player_x[0] - speed;
+                end
+            end
+
+            else if (btn[3] &&
+                     player_x[0] <=
+                     screen_width - player_width - speed) begin
+
+                temp[`OBJ_X] = player_x[0] + speed;
+                player_flipped[0] <= 1'b0;
+
+                if (!check_collision(temp)) begin
+                    player_x[0] <= player_x[0] + speed;
+                end
+            end
+        end
+    end
+
 endmodule
