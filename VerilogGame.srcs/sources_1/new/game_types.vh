@@ -3,9 +3,10 @@
 
 // Game parameters
 `define BLOCK_NUM 12
-`define OBJECT_WIDTH 62
+`define OBJECT_WIDTH 64
 
 // Game object attributes
+`define OBJ_ANGLE      63:62
 `define OBJ_X          61:51
 `define OBJ_Y          50:40
 `define OBJ_WIDTH      39:29

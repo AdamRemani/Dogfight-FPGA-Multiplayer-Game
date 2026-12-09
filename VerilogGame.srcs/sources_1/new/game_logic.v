@@ -38,6 +38,7 @@ module game_logic(
     reg [10:0] player_x [0:player_num-1];
     reg [10:0] player_y [0:player_num-1];
     reg player_flipped [0:player_num-1];
+    reg [1:0] player_angle [0:player_num - 1];
 
     // Loop variables
     integer i, j, g, k;
@@ -53,6 +54,7 @@ module game_logic(
         // Player 1 + 2
         for (j = 0; j < player_num; j = j+1) begin
             objects[j] = {
+                player_angle[j],
                 player_x[j],
                 player_y[j],
                 player_width,
@@ -67,6 +69,7 @@ module game_logic(
         // Bullets
         for (i = 0; i < bullet_num; i = i+1) begin
             objects[i+player_num] = {
+                2'b00,
                 bullet_x[i],
                 bullet_y[i],
                 bullet_width,
@@ -135,11 +138,14 @@ module game_logic(
             player_x[0] <= 11'd100;
             player_y[0] <= 11'd100;
             player_flipped[0] <= 1'b0;
+            player_angle[0] <= 2'd0;
 
             // Player 2
             player_x[1] <= 11'd400;
             player_y[1] <= 11'd280;
             player_flipped[1] <= 1'b0;
+            player_angle[1] <= 2'd0;
+
 
             // Reset bullet cooldown
             bullet_cooldown <= 3'd0;
@@ -231,50 +237,104 @@ module game_logic(
 
             // Vertical movement
             // Update temp object and check for collisions
-            if (btn[1] && player_y[0] >= speed) begin
-
-                temp[`OBJ_Y] = player_y[0] - speed;
-
-                if (!check_collision(temp)) begin
-                    player_y[0] <= player_y[0] - speed;
+            case(player_angle[0])
+                
+                //Facing right 0 degrees
+                2'd0: begin
+                    if(btn[1] && player_x[0] <= screen_width - player_width - speed) begin
+                        temp[`OBJ_X] = player_x[0] + speed; 
+                        
+                        if (!check_collision(temp)) begin
+                            player_x[0] <= player_x[0] + speed;
+                        end
                 end
-            end
+                       
+               else if (btn[4] && player_x[0] >= speed) begin
+                        temp[`OBJ_X] = player_x[0] - speed;
 
-            else if (btn[4] &&
-                     player_y[0] <=
-                     screen_height - player_height - speed) begin
-
-                temp[`OBJ_Y] = player_y[0] + speed;
-
-                if (!check_collision(temp)) begin
-                    player_y[0] <= player_y[0] + speed;
+                    if (!check_collision(temp)) begin
+                        player_x[0] <= player_x[0] - speed;
+                    end 
                 end
-            end
+              end
+              
+                //Facing down 90 degrees
+                2'd1: begin
+                    if(btn[1] && player_y[0] <= screen_height - player_height - speed) begin
+                        temp[`OBJ_Y] = player_y[0] + speed; 
+                        
+                        if (!check_collision(temp)) begin
+                            player_y[0] <= player_y[0] + speed;
+                        end
+                end
+                       
+               else if (btn[4] && player_y[0] >= speed) begin
+                        temp[`OBJ_Y] = player_y[0] - speed;
 
-
-            // Horizontal movement
-            if (btn[2] && player_x[0] >= speed) begin
-
-                player_flipped[0] <= 1'b1;
+                    if (!check_collision(temp)) begin
+                        player_y[0] <= player_y[0] - speed;
+                    end 
+                end
+              end
+              
+             
+              // Facing left (180 degrees)
+        2'd2: begin
+    
+            if (btn[1] && player_x[0] >= speed) begin
+    
                 temp[`OBJ_X] = player_x[0] - speed;
-
+    
                 if (!check_collision(temp)) begin
                     player_x[0] <= player_x[0] - speed;
                 end
             end
-
-            else if (btn[3] &&
-                     player_x[0] <=
+    
+            else if (btn[4] && player_x[0] <=
                      screen_width - player_width - speed) begin
-
+    
                 temp[`OBJ_X] = player_x[0] + speed;
-                player_flipped[0] <= 1'b0;
-
+    
                 if (!check_collision(temp)) begin
                     player_x[0] <= player_x[0] + speed;
                 end
             end
         end
-    end
+    
+        // Facing up (270 degrees)
+        2'd3: begin
+    
+            if (btn[1] && player_y[0] >= speed) begin
+    
+                temp[`OBJ_Y] = player_y[0] - speed;
+    
+                if (!check_collision(temp)) begin
+                    player_y[0] <= player_y[0] - speed;
+                end
+            end
+    
+            else if (btn[4] && player_y[0] <=
+                     screen_height - player_height - speed) begin
+    
+                temp[`OBJ_Y] = player_y[0] + speed;
+    
+                if (!check_collision(temp)) begin
+                    player_y[0] <= player_y[0] + speed;
+                end
+            end
+        end     
+             
+             
+          endcase
 
+            // Horizontal movement
+            if (btn[2]) begin
+                player_angle[0] <= player_angle[0] - 2'd1;
+            end
+
+            else if (btn[3]) begin
+                player_angle[0] <= player_angle[0] + 2'd1;
+    end
+end
+end
 endmodule

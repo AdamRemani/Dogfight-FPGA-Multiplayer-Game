@@ -11,6 +11,7 @@ module drawcon(
     reg [`OBJECT_WIDTH-1:0] objects [0:`BLOCK_NUM-1];
 
     integer i, g;
+    integer local_x, local_y;
 
     //Unpack objects
     always @* begin
@@ -76,6 +77,8 @@ module drawcon(
         //Initialise background and sprite addresses
         plane_address = 14'd0;
         bullet_address = 12'd0;
+        local_x = 0;
+        local_y = 0;
         background_address = (curr_y / 4) * 360 + (curr_x / 4);
 
         colour = background_colour;
@@ -101,21 +104,34 @@ module drawcon(
 
                     //Plane
                     4'd1: begin
-
-                        if (objects[i][`OBJ_FLIPPED]) begin
-                            plane_address =
-                                (99 - (curr_y - objects[i][`OBJ_Y])) * 100
-                                + (99 - (curr_x - objects[i][`OBJ_X]));
-                        end
-                        else begin
-                            plane_address =
-                                (curr_y - objects[i][`OBJ_Y]) * 100
-                                + (curr_x - objects[i][`OBJ_X]);
-                        end
-
-                        if (plane_colour != 12'h000) begin
-                            colour = plane_colour;
-                        end
+                        
+                    //Calculate coordinates relative to the centre
+                    local_x = curr_x - objects[i][`OBJ_X] - 50;
+                    local_y = curr_y - objects[i][`OBJ_Y] - 50;
+                        
+                    case (objects[i][`OBJ_ANGLE])
+            
+                    //0 degrees
+                    2'd0: plane_address =
+                        (local_y + 50) * 100 + (local_x + 50);
+            
+                    //90 degrees
+                    2'd1: plane_address =
+                        (49 - local_x) * 100 + (local_y + 50);
+            
+                    //180 degrees
+                    2'd2: plane_address =
+                        (49 - local_y) * 100 + (49 - local_x);
+            
+                    //270 degrees
+                    2'd3: plane_address =
+                        (local_x + 50) * 100 + (49 - local_y);
+                endcase   
+                    if (plane_colour != 12'h000) begin
+                     colour = plane_colour;
+                    end
+                
+                
                     end
 
                     //Bullet
