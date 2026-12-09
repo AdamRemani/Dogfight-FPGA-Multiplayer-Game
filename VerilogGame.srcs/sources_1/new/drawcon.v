@@ -22,8 +22,8 @@ module drawcon(
 
     //Sprite wires
     //Plane
-    reg [13:0] plane_address;
-    wire [11:0] plane_colour;
+    reg [13:0] plane_address [0:1];
+    wire [11:0] plane_colour [0:1];
 
     //Background
     reg [16:0] background_address;
@@ -35,11 +35,18 @@ module drawcon(
 
     //Sprite Initialisation
 
-    //Plane
+    //PlAYER 1
     plane_rom plane_rom_inst (
         .clka(clk),
-        .addra(plane_address),
-        .douta(plane_colour)
+        .addra(plane_address[0]),
+        .douta(plane_colour[0])
+    );
+    
+    //PlAYER 2
+    plane_rom plane_rom_inst2 (
+        .clka(clk),
+        .addra(plane_address[1]),
+        .douta(plane_colour[1])
     );
 
     //Background
@@ -75,7 +82,8 @@ module drawcon(
     always @* begin
 
         //Initialise background and sprite addresses
-        plane_address = 14'd0;
+        plane_address[0] = 14'd0;
+        plane_address[1] = 14'd0;
         bullet_address = 12'd0;
         local_x = 0;
         local_y = 0;
@@ -112,23 +120,23 @@ module drawcon(
                     case (objects[i][`OBJ_ANGLE])
             
                     //0 degrees
-                    2'd0: plane_address =
+                    2'd0: plane_address[i] =
                         (local_y + 50) * 100 + (local_x + 50);
             
                     //90 degrees
-                    2'd1: plane_address =
+                    2'd1: plane_address[i] =
                         (49 - local_x) * 100 + (local_y + 50);
             
                     //180 degrees
-                    2'd2: plane_address =
+                    2'd2: plane_address[i] =
                         (49 - local_y) * 100 + (49 - local_x);
             
                     //270 degrees
-                    2'd3: plane_address =
+                    2'd3: plane_address[i] =
                         (local_x + 50) * 100 + (49 - local_y);
                 endcase   
-                    if (plane_colour != 12'h000) begin
-                     colour = plane_colour;
+                    if (plane_colour[i] != 12'h000) begin
+                     colour = plane_colour[i];
                     end
                 
                 
@@ -136,23 +144,34 @@ module drawcon(
 
                     //Bullet
                     4'd2: begin
+                        
+                         local_x = curr_x - objects[i][`OBJ_X];
+                         local_y = curr_y - objects[i][`OBJ_Y];
+                        
+                         case (objects[i][`OBJ_ANGLE])
 
-                        if (objects[i][`OBJ_FLIPPED]) begin
-                            bullet_address =
-                                (38 - (curr_y - objects[i][`OBJ_Y])) * 57
-                                + (56 - (curr_x - objects[i][`OBJ_X]));
-                        end
-                        else begin
-                            bullet_address =
-                                (curr_y - objects[i][`OBJ_Y]) * 57
-                                + (curr_x - objects[i][`OBJ_X]);
-                        end
+                        //0 degrees
+                        2'd0: bullet_address =
+                            local_y * 57 + local_x;
+                
+                        //90 degrees
+                        2'd1: bullet_address =
+                            (38 - local_x) * 57 + local_y;
+                
+                        //180 degrees
+                        2'd2: bullet_address =
+                            (38 - local_y) * 57 + (56 - local_x);
+                
+                        //270 degrees
+                        2'd3: bullet_address =
+                            local_x * 57 + (56 - local_y);
+                
+                        endcase
 
-                        if (bullet_colour != 12'h000) begin
-                            colour = bullet_colour;
-                        end
-                    end
-
+                    if (bullet_colour != 12'h000) begin
+                        colour = bullet_colour;
+                    end     
+                   end    
                     default: begin
                     end
 

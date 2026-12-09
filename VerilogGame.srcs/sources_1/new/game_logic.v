@@ -30,6 +30,7 @@ module game_logic(
     reg bullet_active [0:bullet_num-1];
 
     reg [2:0] bullet_cooldown;
+    reg [3:0] rotation_cooldown;
     reg fired;
 
     // Player parameters
@@ -39,6 +40,7 @@ module game_logic(
     reg [10:0] player_y [0:player_num-1];
     reg player_flipped [0:player_num-1];
     reg [1:0] player_angle [0:player_num - 1];
+    reg [1:0] bullet_angle [0:bullet_num-1];
 
     // Loop variables
     integer i, j, g, k;
@@ -69,11 +71,11 @@ module game_logic(
         // Bullets
         for (i = 0; i < bullet_num; i = i+1) begin
             objects[i+player_num] = {
-                2'b00,
+                bullet_angle[i],
                 bullet_x[i],
                 bullet_y[i],
-                bullet_width,
-                bullet_height,
+                (bullet_angle[i][0] ? bullet_height : bullet_width),
+                (bullet_angle[i][0] ? bullet_width : bullet_height),
                 12'b0100_0000_0000,
                 4'd2,
                 bullet_flipped[i],
@@ -97,13 +99,21 @@ module game_logic(
 
         input [`OBJECT_WIDTH-1:0] a;
         input [`OBJECT_WIDTH-1:0] b;
-
+        
+        integer padding_a, padding_b;
+        
         begin
+        
+            // Only apply padding to aircraft
+            padding_a = (a[`OBJ_SPRITE_ID] == 4'd1) ? 40 : 0;
+            padding_b = (b[`OBJ_SPRITE_ID] == 4'd1) ? 40 : 0;
+        
+        
             collision = (
-                (a[`OBJ_X] + a[`OBJ_WIDTH] > b[`OBJ_X]) &&
-                (a[`OBJ_X] < b[`OBJ_X] + b[`OBJ_WIDTH]) &&
-                (a[`OBJ_Y] + a[`OBJ_HEIGHT] > b[`OBJ_Y]) &&
-                (a[`OBJ_Y] < b[`OBJ_Y] + b[`OBJ_HEIGHT])
+                (a[`OBJ_X] + a[`OBJ_WIDTH] - padding_a > b[`OBJ_X] + padding_b) &&
+                (a[`OBJ_X] + padding_a < b[`OBJ_X] + b[`OBJ_WIDTH] - padding_b) &&
+                (a[`OBJ_Y] + a[`OBJ_HEIGHT] - padding_a > b[`OBJ_Y] + padding_b) &&
+                (a[`OBJ_Y] + padding_a  < b[`OBJ_Y] + b[`OBJ_HEIGHT]  - padding_b)
             );
         end
     endfunction
@@ -147,8 +157,10 @@ module game_logic(
             player_angle[1] <= 2'd0;
 
 
-            // Reset bullet cooldown
+            // Reset bullet/rotation cooldown
             bullet_cooldown <= 3'd0;
+            rotation_cooldown <= 4'd0;
+            
 
             // Reset bullets
             for (k = 0; k < bullet_num; k = k+1) begin
@@ -156,6 +168,7 @@ module game_logic(
                 bullet_y[k] <= 11'd0;
                 bullet_flipped[k] <= 1'b0;
                 bullet_active[k] <= 1'b0;
+                bullet_angle[k] <= 2'd0;
             end
         end
 
@@ -163,13 +176,17 @@ module game_logic(
 
             temp = objects[0];
 
+            if (rotation_cooldown > 0) begin
+                rotation_cooldown <= rotation_cooldown - 4'd1;
+            end
+            
             // Update cooldown every frame
             if (bullet_cooldown > 3'd0) begin
                 bullet_cooldown <= bullet_cooldown - 3'd1;
             end
 
             fired = 1'b0;
-
+            
             // Bullet shooting
             if (btn[0]) begin
                 for (k = 0; k < bullet_num; k = k+1) begin
@@ -178,19 +195,40 @@ module game_logic(
                         !fired &&
                         bullet_cooldown == 3'd0) begin
 
-                        bullet_y[k] <= player_y[0] + 30;
                         bullet_active[k] <= 1'b1;
-                        bullet_flipped[k] <= player_flipped[0];
+                        bullet_angle[k] <= player_angle[0];
 
                         fired = 1'b1;
                         bullet_cooldown <= 3'd5;
 
-                        if (player_flipped[0]) begin
-                            bullet_x[k] <= player_x[0];
-                        end
-                        else begin
-                            bullet_x[k] <= player_x[0] + 50;
-                        end
+                        
+                        case (player_angle[0])
+
+                            // Facing right
+                            2'd0: begin
+                                bullet_x[k] <= player_x[0] + 50;
+                                bullet_y[k] <= player_y[0] + 30;
+                            end
+                        
+                            // Facing down
+                            2'd1: begin
+                                bullet_x[k] <= player_x[0] + 30;
+                                bullet_y[k] <= player_y[0] + 50;
+                            end
+                        
+                            // Facing left
+                            2'd2: begin
+                                bullet_x[k] <= player_x[0];
+                                bullet_y[k] <= player_y[0] + 30;
+                            end
+                        
+                            // Facing up
+                            2'd3: begin
+                                bullet_x[k] <= player_x[0] + 30;
+                                bullet_y[k] <= player_y[0];
+                            end
+                        
+                        endcase
                     end
                 end
             end
@@ -200,38 +238,58 @@ module game_logic(
             for (k = 0; k < bullet_num; k = k+1) begin
 
                 if (bullet_active[k]) begin
+                
+                        case (bullet_angle[k])
 
-                    // Correct bullet overflow
-                    if (bullet_x[k] >
-                        screen_width - bullet_width) begin
+            // Right
+            2'd0: begin
+                if (bullet_x[k] <=
+                    screen_width - bullet_width - bullet_speed) begin
 
-                        bullet_active[k] <= 1'b0;
-                    end
-
-                    // Bullet moving left
-                    else if (bullet_flipped[k]) begin
-
-                        if (bullet_x[k] >= bullet_speed) begin
-                            bullet_x[k] <= bullet_x[k] - bullet_speed;
-                        end
-                        else begin
-                            bullet_active[k] <= 1'b0;
-                        end
-                    end
-
-                    // Bullet moving right
-                    else begin
-
-                        if (bullet_x[k] <=
-                            screen_width - bullet_width - bullet_speed) begin
-
-                            bullet_x[k] <= bullet_x[k] + bullet_speed;
-                        end
-                        else begin
-                            bullet_active[k] <= 1'b0;
-                        end
-                    end
+                    bullet_x[k] <= bullet_x[k] + bullet_speed;
                 end
+                else begin
+                    bullet_active[k] <= 1'b0;
+                end
+            end
+
+            // Down
+            2'd1: begin
+                if (bullet_y[k] <=
+                    screen_height - bullet_width - bullet_speed) begin
+
+                    bullet_y[k] <= bullet_y[k] + bullet_speed;
+                end
+                else begin
+                    bullet_active[k] <= 1'b0;
+                end
+            end
+
+            // Left
+            2'd2: begin
+                if (bullet_x[k] >= bullet_speed) begin
+                    bullet_x[k] <= bullet_x[k] - bullet_speed;
+                end
+                else begin
+                    bullet_active[k] <= 1'b0;
+                end
+            end
+
+            // Up
+            2'd3: begin
+                if (bullet_y[k] >= bullet_speed) begin
+                    bullet_y[k] <= bullet_y[k] - bullet_speed;
+                end
+                else begin
+                    bullet_active[k] <= 1'b0;
+                end
+            end
+
+        endcase
+                
+                
+                end
+                 
             end
 
 
@@ -326,14 +384,20 @@ module game_logic(
              
              
           endcase
-
-            // Horizontal movement
-            if (btn[2]) begin
-                player_angle[0] <= player_angle[0] - 2'd1;
-            end
-
-            else if (btn[3]) begin
-                player_angle[0] <= player_angle[0] + 2'd1;
+            
+            
+            if (rotation_cooldown == 0) begin
+            
+                // Horizontal movement
+                if (btn[2]) begin
+                    player_angle[0] <= player_angle[0] - 2'd1;
+                     rotation_cooldown <= 4'd11;
+                end
+    
+                else if (btn[3]) begin
+                    player_angle[0] <= player_angle[0] + 2'd1;
+                    rotation_cooldown <= 4'd11;
+        end
     end
 end
 end
