@@ -31,7 +31,9 @@ module game_logic(
 
     reg [2:0] bullet_cooldown;
     reg [3:0] rotation_cooldown;
-    
+    reg [7:0] player_1_respawn_cooldown;
+    reg [7:0] player_2_respawn_cooldown;
+
     reg fired;
 
     // Player parameters
@@ -127,6 +129,7 @@ module game_logic(
             player_flipped[0] <= 1'b0;
             player_angle[0] <= 2'd0;
             player_alive[0] <= 1'b1;
+            player_1_respawn_cooldown <= 7'd0;
 
             // Player 2
             player_x[1] <= 11'd400;
@@ -134,6 +137,7 @@ module game_logic(
             player_flipped[1] <= 1'b0;
             player_angle[1] <= 2'd0;
             player_alive[1] <= 1'b1;
+            player_2_respawn_cooldown <= 7'd0;
 
 
             // Reset bullet/rotation cooldown
@@ -161,6 +165,14 @@ module game_logic(
             // Update cooldown every frame
             if (bullet_cooldown > 3'd0) begin
                 bullet_cooldown <= bullet_cooldown - 3'd1;
+            end
+            
+            if (player_1_respawn_cooldown > 0) begin
+                 player_1_respawn_cooldown <=  player_1_respawn_cooldown - 7'd1;
+            end
+            
+             if (player_2_respawn_cooldown > 0) begin
+                 player_2_respawn_cooldown <=  player_2_respawn_cooldown - 7'd1;
             end
 
             fired = 1'b0;
@@ -223,6 +235,7 @@ module game_logic(
     
                 player_alive[0] <= 1'b0;
                 bullet_active[k] <= 1'b0;
+                player_1_respawn_cooldown <= 8'd180;
     
             end
     
@@ -232,6 +245,8 @@ module game_logic(
     
                 player_alive[1] <= 1'b0;
                 bullet_active[k] <= 1'b0;
+                player_2_respawn_cooldown <= 8'd180;
+
     
             end   
 
@@ -294,9 +309,35 @@ module game_logic(
             if (collision(objects[0], objects[1])) begin
                 player_alive[0] <= 1'b0;
                 player_alive[1] <= 1'b0;
+                
+                player_1_respawn_cooldown <= 8'd180;
+                player_2_respawn_cooldown <= 8'd180;
+                
+                
             end
            end 
 
+                // Respawn Player 1
+        if (!player_alive[0] &&
+            player_1_respawn_cooldown == 8'd0) begin
+        
+            player_alive[0] <= 1'b1;
+            player_x[0] <= 11'd100;
+            player_y[0] <= 11'd100;
+            player_angle[0] <= 2'd0;
+        
+        end
+        
+        // Respawn Player 2
+        if (!player_alive[1] &&
+            player_2_respawn_cooldown == 8'd0) begin
+        
+            player_alive[1] <= 1'b1;
+            player_x[1] <= 11'd400;
+            player_y[1] <= 11'd280;
+            player_angle[1] <= 2'd0;
+        
+        end
 
       if (player_alive[0]) begin  
 
