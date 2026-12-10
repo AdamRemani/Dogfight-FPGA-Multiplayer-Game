@@ -5,7 +5,6 @@ module gametop(
     //Game top inputs are FPGA pins
     input clk,
     input rst,
-    input [4:0] btn,
 
     //Game top outputs are sent to FPGA pins
     output [3:0] pix_r, pix_g, pix_b,
@@ -17,19 +16,21 @@ module gametop(
     );
 
     wire [`BLOCK_NUM*`OBJECT_WIDTH-1:0] objects_bus;
-    wire [4:0] keys;
 
     //Internal Wires
     wire pixclk;
     wire frame_tick;
     wire [3:0] draw_r, draw_g, draw_b;
     wire [10:0] curr_x, curr_y;
+    wire [4:0] player_1_keys;
+    wire [4:0] player_2_keys;
 
     game_logic game_logic_inst(
         .clk(pixclk),
         .rst(rst),
         .frame_tick(frame_tick),
-        .btn(keys | btn),
+        .player_1_keys(player_1_keys),
+        .player_2_keys(player_2_keys),
         .objects_bus(objects_bus)
     );
 
@@ -70,7 +71,8 @@ module gametop(
         .rst(rst),
         .PS2_CLK(PS2_CLK),
         .PS2_DATA(PS2_DATA),
-        .keys(keys)
+        .player_1_keys(player_1_keys),
+        .player_2_keys(player_2_keys)
     );
 
 endmodule
