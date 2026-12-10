@@ -31,6 +31,7 @@ module game_logic(
 
     reg [2:0] bullet_cooldown;
     reg [3:0] rotation_cooldown;
+    
     reg fired;
 
     // Player parameters
@@ -41,13 +42,10 @@ module game_logic(
     reg player_flipped [0:player_num-1];
     reg [1:0] player_angle [0:player_num - 1];
     reg [1:0] bullet_angle [0:bullet_num-1];
+    reg player_alive [0:player_num-1];
 
     // Loop variables
     integer i, j, g, k;
-
-    // Temporary object for collisions
-    reg [`OBJECT_WIDTH-1:0] temp;
-
 
     // Game objects
     // Combine player and bullet attributes
@@ -64,7 +62,7 @@ module game_logic(
                 12'b0100_0000_0000,
                 4'd1,
                 player_flipped[j],
-                1'b1
+                player_alive[j]
             };
         end
 
@@ -118,27 +116,6 @@ module game_logic(
         end
     endfunction
 
-
-    // Iterates through all objects and checks collisions
-    function check_collision;
-
-        input [`OBJECT_WIDTH-1:0] temp;
-        integer c;
-
-        begin
-            check_collision = 1'b0;
-
-            for (c = 1; c < `BLOCK_NUM; c = c+1) begin
-                if (objects[c][`OBJ_ACTIVE] &&
-                    collision(temp, objects[c])) begin
-
-                    check_collision = 1'b1;
-                end
-            end
-        end
-    endfunction
-
-
     // Update game state on frame_tick (60Hz)
     always @(posedge clk) begin
 
@@ -149,12 +126,14 @@ module game_logic(
             player_y[0] <= 11'd100;
             player_flipped[0] <= 1'b0;
             player_angle[0] <= 2'd0;
+            player_alive[0] <= 1'b1;
 
             // Player 2
             player_x[1] <= 11'd400;
             player_y[1] <= 11'd280;
             player_flipped[1] <= 1'b0;
             player_angle[1] <= 2'd0;
+            player_alive[1] <= 1'b1;
 
 
             // Reset bullet/rotation cooldown
@@ -174,8 +153,7 @@ module game_logic(
 
         else if (frame_tick) begin
 
-            temp = objects[0];
-
+                
             if (rotation_cooldown > 0) begin
                 rotation_cooldown <= rotation_cooldown - 4'd1;
             end
@@ -192,7 +170,7 @@ module game_logic(
                 for (k = 0; k < bullet_num; k = k+1) begin
 
                     if (!bullet_active[k] &&
-                        !fired &&
+                        !fired && player_alive[0] &&
                         bullet_cooldown == 3'd0) begin
 
                         bullet_active[k] <= 1'b1;
@@ -206,26 +184,26 @@ module game_logic(
 
                             // Facing right
                             2'd0: begin
-                                bullet_x[k] <= player_x[0] + 50;
+                                bullet_x[k] <= player_x[0] + player_width;
                                 bullet_y[k] <= player_y[0] + 30;
                             end
                         
                             // Facing down
                             2'd1: begin
                                 bullet_x[k] <= player_x[0] + 30;
-                                bullet_y[k] <= player_y[0] + 50;
+                                bullet_y[k] <= player_y[0] + player_height;
                             end
                         
                             // Facing left
                             2'd2: begin
-                                bullet_x[k] <= player_x[0];
+                                bullet_x[k] <= player_x[0] - bullet_width;
                                 bullet_y[k] <= player_y[0] + 30;
                             end
                         
                             // Facing up
                             2'd3: begin
                                 bullet_x[k] <= player_x[0] + 30;
-                                bullet_y[k] <= player_y[0];
+                                bullet_y[k] <= player_y[0] - bullet_width;
                             end
                         
                         endcase
@@ -235,11 +213,31 @@ module game_logic(
 
 
             // Active bullets
-            for (k = 0; k < bullet_num; k = k+1) begin
+            for (k = 0; k < bullet_num; k = k+1) begin                
+                                  
+              if (bullet_active[k]) begin
 
-                if (bullet_active[k]) begin
+            // Collision with Player 1
+            if (player_alive[0] &&
+                collision(objects[k+player_num], objects[0])) begin
+    
+                player_alive[0] <= 1'b0;
+                bullet_active[k] <= 1'b0;
+    
+            end
+    
+            // Collision with Player 2
+            else if (player_alive[1] &&
+                     collision(objects[k+player_num], objects[1])) begin
+    
+                player_alive[1] <= 1'b0;
+                bullet_active[k] <= 1'b0;
+    
+            end   
+
+            else begin                        
                 
-                        case (bullet_angle[k])
+            case (bullet_angle[k])
 
             // Right
             2'd0: begin
@@ -286,102 +284,69 @@ module game_logic(
             end
 
         endcase
-                
-                
-                end
-                 
-            end
-
-
-            // Vertical movement
-            // Update temp object and check for collisions
-            case(player_angle[0])
-                
-                //Facing right 0 degrees
-                2'd0: begin
-                    if(btn[1] && player_x[0] <= screen_width - player_width - speed) begin
-                        temp[`OBJ_X] = player_x[0] + speed; 
-                        
-                        if (!check_collision(temp)) begin
-                            player_x[0] <= player_x[0] + speed;
-                        end
-                end
-                       
-               else if (btn[4] && player_x[0] >= speed) begin
-                        temp[`OBJ_X] = player_x[0] - speed;
-
-                    if (!check_collision(temp)) begin
-                        player_x[0] <= player_x[0] - speed;
-                    end 
-                end
-              end
-              
-                //Facing down 90 degrees
-                2'd1: begin
-                    if(btn[1] && player_y[0] <= screen_height - player_height - speed) begin
-                        temp[`OBJ_Y] = player_y[0] + speed; 
-                        
-                        if (!check_collision(temp)) begin
-                            player_y[0] <= player_y[0] + speed;
-                        end
-                end
-                       
-               else if (btn[4] && player_y[0] >= speed) begin
-                        temp[`OBJ_Y] = player_y[0] - speed;
-
-                    if (!check_collision(temp)) begin
-                        player_y[0] <= player_y[0] - speed;
-                    end 
-                end
-              end
-              
-             
-              // Facing left (180 degrees)
-        2'd2: begin
-    
-            if (btn[1] && player_x[0] >= speed) begin
-    
-                temp[`OBJ_X] = player_x[0] - speed;
-    
-                if (!check_collision(temp)) begin
-                    player_x[0] <= player_x[0] - speed;
-                end
-            end
-    
-            else if (btn[4] && player_x[0] <=
-                     screen_width - player_width - speed) begin
-    
-                temp[`OBJ_X] = player_x[0] + speed;
-    
-                if (!check_collision(temp)) begin
-                    player_x[0] <= player_x[0] + speed;
-                end
-            end
         end
-    
-        // Facing up (270 degrees)
-        2'd3: begin
-    
-            if (btn[1] && player_y[0] >= speed) begin
-    
-                temp[`OBJ_Y] = player_y[0] - speed;
-    
-                if (!check_collision(temp)) begin
-                    player_y[0] <= player_y[0] - speed;
-                end
+      end
+    end
+
+        // Aircraft collision
+        if (player_alive[0] && player_alive[1]) begin
+        
+            if (collision(objects[0], objects[1])) begin
+                player_alive[0] <= 1'b0;
+                player_alive[1] <= 1'b0;
             end
-    
-            else if (btn[4] && player_y[0] <=
-                     screen_height - player_height - speed) begin
-    
-                temp[`OBJ_Y] = player_y[0] + speed;
-    
-                if (!check_collision(temp)) begin
-                    player_y[0] <= player_y[0] + speed;
-                end
-            end
-        end     
-             
+           end 
+
+
+      if (player_alive[0]) begin  
+
+     // Vertical movement
+     // Update temp object and check for collisions
+     case(player_angle[0])
+                
+                // Facing right (0 degrees)
+    2'd0: begin
+        if (btn[1] && player_x[0] <=
+            screen_width - player_width - speed) begin
+            player_x[0] <= player_x[0] + speed;
+        end
+        else if (btn[4] && player_x[0] >= speed) begin
+            player_x[0] <= player_x[0] - speed;
+        end
+    end
+
+    // Facing down (90 degrees)
+    2'd1: begin
+        if (btn[1] && player_y[0] <=
+            screen_height - player_height - speed) begin
+            player_y[0] <= player_y[0] + speed;
+        end
+        else if (btn[4] && player_y[0] >= speed) begin
+            player_y[0] <= player_y[0] - speed;
+        end
+    end
+
+    // Facing left (180 degrees)
+    2'd2: begin
+        if (btn[1] && player_x[0] >= speed) begin
+            player_x[0] <= player_x[0] - speed;
+        end
+        else if (btn[4] && player_x[0] <=
+                 screen_width - player_width - speed) begin
+            player_x[0] <= player_x[0] + speed;
+        end
+    end
+
+    // Facing up (270 degrees)
+    2'd3: begin
+        if (btn[1] && player_y[0] >= speed) begin
+            player_y[0] <= player_y[0] - speed;
+        end
+        else if (btn[4] && player_y[0] <=
+                 screen_height - player_height - speed) begin
+            player_y[0] <= player_y[0] + speed;
+        end
+    end
              
           endcase
             
@@ -398,6 +363,7 @@ module game_logic(
                     player_angle[0] <= player_angle[0] + 2'd1;
                     rotation_cooldown <= 4'd11;
         end
+    end
     end
 end
 end
