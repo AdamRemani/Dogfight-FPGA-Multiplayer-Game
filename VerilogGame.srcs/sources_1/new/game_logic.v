@@ -13,14 +13,16 @@ module game_logic(
     reg [`OBJECT_WIDTH-1:0] objects [0:`BLOCK_NUM-1];
 
     // Game parameters
+    localparam player_num = 2;
     localparam speed = 11'd4;
     localparam screen_width = 11'd1440;
     localparam screen_height = 11'd900;
     localparam player_width = 11'd100;
     localparam player_height = 11'd100;
 
-    // Set up bullet parameters - Player 1
-    localparam bullet_num = 10;
+    // Set up bullet parameters
+    localparam bullets_per_player = 5;
+    localparam bullet_num = player_num * bullets_per_player;
     localparam bullet_width = 11'd57;
     localparam bullet_height = 11'd39;
     localparam bullet_speed = 11'd20;
@@ -30,15 +32,14 @@ module game_logic(
     reg bullet_flipped [0:bullet_num-1];
     reg bullet_active [0:bullet_num-1];
 
-    reg [2:0] bullet_cooldown;
+    reg [2:0] bullet_cooldown [0:player_num-1];
     reg [7:0] player_1_respawn_cooldown;
     reg [7:0] player_2_respawn_cooldown;
 
     reg fired;
 
     // Player parameters
-    localparam player_num = 2;
-
+    
     reg [10:0] player_x [0:player_num-1];
     reg [10:0] player_y [0:player_num-1];
     reg player_flipped [0:player_num-1];
@@ -54,7 +55,7 @@ module game_logic(
 
 
     // Loop variables
-    integer i, j, g, k, p;
+    integer i, j, g, k, p, slot;
 
     // Game objects
     // Combine player and bullet attributes
@@ -140,11 +141,10 @@ module game_logic(
             player_2_respawn_cooldown <= 7'd0;
 
             // Reset bullet/rotation cooldown
-            bullet_cooldown <= 3'd0;
-            
-       for (p = 0; p < player_num; p = p+1) begin
-            rotation_cooldown[p] <= 4'd0;
-        end
+           for (p = 0; p < player_num; p = p+1) begin
+                rotation_cooldown[p] <= 4'd0;
+                bullet_cooldown[p] <= 3'd0;
+            end
             
             // Reset bullets
             for (k = 0; k < bullet_num; k = k + 1) begin
@@ -158,10 +158,7 @@ module game_logic(
         else if (frame_tick) begin
 
             // Update cooldown every frame
-            if (bullet_cooldown > 3'd0) begin
-                bullet_cooldown <= bullet_cooldown - 3'd1;
-            end
-
+            
             if (player_1_respawn_cooldown > 0) begin
                 player_1_respawn_cooldown <= player_1_respawn_cooldown - 7'd1;
             end
@@ -170,46 +167,61 @@ module game_logic(
                 player_2_respawn_cooldown <= player_2_respawn_cooldown - 7'd1;
             end
 
-            fired = 1'b0;
-
             // Bullet shooting
-            if (player_btn[0][0]) begin
-                for (k = 0; k < bullet_num; k = k + 1) begin
-                    if (!bullet_active[k] &&
-                        !fired && player_alive[0] &&
-                        bullet_cooldown == 3'd0) begin
-                        bullet_active[k] <= 1'b1;
-                        bullet_angle[k] <= player_angle[0];
+for (p = 0; p < player_num; p = p+1) begin
 
-                        fired = 1'b1;
-                        bullet_cooldown <= 3'd5;
+    // Update individual bullet cooldown
+    if (bullet_cooldown[p] > 0) begin
+        bullet_cooldown[p] <= bullet_cooldown[p] - 3'd1;
+    end
 
-                        case (player_angle[0])
+    fired = 1'b0;
 
-                            // Facing right
-                            2'd0: begin
-                                bullet_x[k] <= player_x[0] + player_width;
-                                bullet_y[k] <= player_y[0] + 30;
-                            end
+    if (player_btn[p][0] && player_alive[p]) begin
 
-                            // Facing down
-                            2'd1: begin
-                                bullet_x[k] <= player_x[0] + 30;
-                                bullet_y[k] <= player_y[0] + player_height;
-                            end
+        for (k = 0; k < bullets_per_player; k = k+1) begin
 
-                            // Facing left
-                            2'd2: begin
-                                bullet_x[k] <= player_x[0] - bullet_width;
-                                bullet_y[k] <= player_y[0] + 30;
-                            end
+            // Calculate the player's dedicated bullet slot
+            slot = p * bullets_per_player + k;
 
-                            // Facing up
-                            2'd3: begin
-                                bullet_x[k] <= player_x[0] + 30;
-                                bullet_y[k] <= player_y[0] - bullet_width;
-                            end
-                        endcase
+            if (!bullet_active[slot] &&
+                !fired &&
+                bullet_cooldown[p] == 3'd0) begin
+
+                bullet_active[slot] <= 1'b1;
+                bullet_angle[slot] <= player_angle[p];
+
+                fired = 1'b1;
+                bullet_cooldown[p] <= 3'd5;
+
+                case (player_angle[p])
+
+                    // Facing right
+                    2'd0: begin
+                        bullet_x[slot] <= player_x[p] + player_width;
+                        bullet_y[slot] <= player_y[p] + 30;
+                    end
+
+                    // Facing down
+                    2'd1: begin
+                        bullet_x[slot] <= player_x[p] + 30;
+                        bullet_y[slot] <= player_y[p] + player_height;
+                    end
+
+                    // Facing left
+                    2'd2: begin
+                        bullet_x[slot] <= player_x[p] - bullet_width;
+                        bullet_y[slot] <= player_y[p] + 30;
+                    end
+
+                    // Facing up
+                    2'd3: begin
+                        bullet_x[slot] <= player_x[p] + 30;
+                        bullet_y[slot] <= player_y[p] - bullet_width;
+                    end
+
+                            endcase
+                        end
                     end
                 end
             end
