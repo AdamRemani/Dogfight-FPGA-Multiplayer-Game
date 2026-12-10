@@ -5,20 +5,22 @@ module keyboard(
     input rst, 
     input PS2_CLK, 
     input PS2_DATA, 
-    output logic [4:0] keys
+    output reg [4:0] player_1_keys,
+    output reg [4:0] player_2_keys
     );
     
     //Pix clk runs at 106.4MHz
     //PS/2 communication at 10-16.7kHz
     //Synchronisation registers
     
-    logic clk_meta, clk_sync;
-    logic data_meta, data_sync;
-    logic [7:0] scan_code;
-    logic scan_valid;
-    logic clk_prev;
-    logic [10:0] shift_reg;
-    logic [3:0] bit_count;
+    reg clk_meta, clk_sync;
+    reg data_meta, data_sync;
+    reg [7:0] scan_code;
+    reg scan_valid;
+    reg clk_prev;
+    reg [10:0] shift_reg;
+    reg [3:0] bit_count;
+    reg released;
     wire falling_edge;
     
     always @(posedge clk) begin
@@ -80,33 +82,49 @@ module keyboard(
       end
       end
    end   
+       
+   // Decode keyboard inputs
+always @(posedge clk) begin
 
-    logic released;
-    
-    always @(posedge clk)begin
-        if(!rst) begin
-            keys <= 5'b00000;
-            released <= 1'b0;
+    if (!rst) begin
+        player_1_keys <= 5'b00000;
+        player_2_keys <= 5'b00000;
+        released <= 1'b0;
+    end
+
+    else if (scan_valid) begin
+
+        if (scan_code == 8'hF0) begin
+            released <= 1'b1;
         end
-        
-        else if (scan_valid) begin
-            if (scan_code == 8'hF0) begin
-                released <=1'b1;
-           end
-       else begin
+
+        else begin
+
             case (scan_code)
-                8'h29: keys[0] <= !released;
-                8'h1D: keys[1] <= !released;
-                8'h1C: keys[2] <= !released;
-                8'h23: keys[3] <= !released;
-                8'h1B: keys[4] <= !released;
-                default: begin end
+
+                // Player 1
+                8'h29: player_1_keys[0] <= !released; // Space
+                8'h1D: player_1_keys[1] <= !released; // W
+                8'h1C: player_1_keys[2] <= !released; // A
+                8'h23: player_1_keys[3] <= !released; // D
+                8'h1B: player_1_keys[4] <= !released; // S
+
+                // Player 2
+                8'h5A: player_2_keys[0] <= !released; // Enter
+                8'h43: player_2_keys[1] <= !released; // I
+                8'h3B: player_2_keys[2] <= !released; // J
+                8'h4B: player_2_keys[3] <= !released; // L
+                8'h42: player_2_keys[4] <= !released; // K
+
+                default: begin
+                end
+
             endcase
+
             released <= 1'b0;
+
         end
     end
 end
-        
-                
     
 endmodule
